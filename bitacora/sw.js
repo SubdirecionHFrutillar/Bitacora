@@ -4,21 +4,17 @@
  * - Cada publicación tiene su propio nombre de caché; la app muestra "Actualizar" cuando hay versión nueva
  *   y al pulsarlo se activa (SKIP_WAITING). Las cachés anteriores se borran al activar.
  * Generado por scripts/build.py: no editar dist/bitacora/sw.js a mano. */
-const VERSION = '2026.11.29-9c582b';
+const VERSION = '2026.11.29-b907f2';
 const CACHE = 'bitacora-' + VERSION;
 const ARCHIVOS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./app.js?v=2026.11.29-9c582b",
-  "./app.css?v=2026.11.29-9c582b",
-  "./vendor/react.production.min.js?v=2026.11.29-9c582b",
-  "./vendor/react-dom.production.min.js?v=2026.11.29-9c582b",
-  "./vendor/lucide-react.min.js?v=2026.11.29-9c582b",
-  "./fonts/roboto-400.woff2",
-  "./fonts/roboto-500.woff2",
-  "./fonts/roboto-700.woff2",
-  "./fonts/roboto-900.woff2",
+  "./app.js?v=2026.11.29-b907f2",
+  "./app.css?v=2026.11.29-b907f2",
+  "./fonts/gobcl-bold.woff2",
+  "./fonts/gobcl-heavy.woff2",
+  "./fonts/gobcl-regular.woff2",
   "./icons/ambulancia-180.png",
   "./icons/ambulancia-192.png",
   "./icons/ambulancia-32.png",
