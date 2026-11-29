@@ -4,14 +4,14 @@
  * - Cada publicación tiene su propio nombre de caché; la app muestra "Actualizar" cuando hay versión nueva
  *   y al pulsarlo se activa (SKIP_WAITING). Las cachés anteriores se borran al activar.
  * Generado por scripts/build.py: no editar dist/bitacora/sw.js a mano. */
-const VERSION = '2026.11.29-b907f2';
+const VERSION = '2026.11.29-77a72c';
 const CACHE = 'bitacora-' + VERSION;
 const ARCHIVOS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./app.js?v=2026.11.29-b907f2",
-  "./app.css?v=2026.11.29-b907f2",
+  "./app.js?v=2026.11.29-77a72c",
+  "./app.css?v=2026.11.29-77a72c",
   "./fonts/gobcl-bold.woff2",
   "./fonts/gobcl-heavy.woff2",
   "./fonts/gobcl-regular.woff2",
