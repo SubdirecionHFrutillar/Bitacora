@@ -4,14 +4,15 @@
  * - Cada publicación tiene su propio nombre de caché; la app muestra "Actualizar" cuando hay versión nueva
  *   y al pulsarlo se activa (SKIP_WAITING). Las cachés anteriores se borran al activar.
  * Generado por scripts/build.py: no editar dist/bitacora/sw.js a mano. */
-const VERSION = '2026.11.29-77a72c';
+const VERSION = '2026.11.29-f2d868';
 const CACHE = 'bitacora-' + VERSION;
 const ARCHIVOS = [
   "./",
   "./index.html",
+  "./alta.html",
   "./manifest.json",
-  "./app.js?v=2026.11.29-77a72c",
-  "./app.css?v=2026.11.29-77a72c",
+  "./app.js?v=2026.11.29-f2d868",
+  "./app.css?v=2026.11.29-f2d868",
   "./fonts/gobcl-bold.woff2",
   "./fonts/gobcl-heavy.woff2",
   "./fonts/gobcl-regular.woff2",
@@ -41,6 +42,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;   // API y otros sitios: red directa
+  if (req.mode === 'navigate' && url.pathname.endsWith('/alta.html')) {
+    e.respondWith(fetch(req).catch(() => caches.match('./alta.html', { ignoreSearch: true })));
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(caches.match('./index.html', { ignoreSearch: true }).then((r) => r || fetch(req)));
     return;

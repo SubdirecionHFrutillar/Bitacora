@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitácora</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0F69C4">
+<!-- SIN <link rel="manifest">: en iPhone, "Agregar a pantalla de inicio" guarda ESTA dirección (con el token).
+     La app instalada en iOS no comparte almacenamiento con Safari; por eso el token viaja en la dirección del ícono. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bitácora">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/ambulancia-180.png">
+<link rel="icon" href="icons/ambulancia-32.png" sizes="32x32" type="image/png">
+<style>
+body{margin:0;font:18px/1.5 -apple-system,system-ui,'Helvetica Neue',Arial,sans-serif;background:#F2F5F9;color:#001C41}
+.franja{display:flex;height:8px}.franja div:first-child{width:33%;background:#0F69C4}.franja div:last-child{flex:1;background:#EB3C46}
+main{max-width:520px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid #D5DEEA;border-radius:10px;padding:18px;margin-top:14px}
+ol{padding-left:22px}li{margin:10px 0}b{color:#0B3F75}
+.err{background:#FDECEC;border:2px solid #C8303C;color:#8A1C24;border-radius:8px;padding:12px;font-weight:700}
+</style>
+</head><body>
+<div class="franja"><div></div><div></div></div>
+<main id="m"><p>Cargando…</p></main>
+<script>
+(function () {
+  var CLAVE = 'hf-bitacora-token';
+  var m = /(?:^[#?]|[#&?])t=([A-Za-z0-9_-]{20,128})/.exec((location.hash || '') + (location.search || ''));
+  var token = m ? m[1] : '';
+  var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var instalada = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  function guardar() { try { if (token) localStorage.setItem(CLAVE, token); return true; } catch (e) { return false; } }
+  function abrirApp() { location.replace('./'); }
+  var main = document.getElementById('m');
+
+  if (!token) {   // sin token en el enlace: si esta app ya tiene uno, entra; si no, la app pedirá pegarlo
+    abrirApp(); return;
+  }
+  if (!ios || instalada) {   // Android/PC (almacenamiento compartido) o la app ya instalada en iPhone: guardar y entrar
+    guardar(); abrirApp(); return;
+  }
+  // iPhone/iPad en Safari: NO se guarda aquí (Safari y la app instalada no comparten datos). Se explica cómo instalar.
+  main.innerHTML =
+    '<p style="font-size:14px;opacity:.8;margin:6px 0 0">Servicio de Salud del Reloncaví · Hospital de Frutillar</p>' +
+    '<h1 style="font-size:26px;margin:6px 0 0">Instalar la Bitácora en este iPhone</h1>' +
+    '<div class="card"><ol>' +
+    '<li>Toque <b>Compartir</b> (el cuadro con la flecha ↑, abajo o arriba en Safari).</li>' +
+    '<li>Elija <b>«Agregar a pantalla de inicio»</b> y luego <b>Agregar</b>.</li>' +
+    '<li>Abra el ícono <b>Bitácora</b> que apareció en su pantalla: quedará configurado, sin pedir el token.</li>' +
+    '</ol></div>' +
+    (!/Safari/i.test(navigator.userAgent) || /CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|GSA\//i.test(navigator.userAgent)
+      ? '<p class="err">Abra este enlace en <b>Safari</b> (en WhatsApp: ⋯ → «Abrir en Safari»). Desde otras apps no se puede agregar a la pantalla de inicio.</p>' : '') +
+    '<p style="font-size:14px;opacity:.75;margin-top:16px">Este enlace contiene la llave de este equipo: no lo reenvíe.</p>';
+})();
+</script>
+</body></html>

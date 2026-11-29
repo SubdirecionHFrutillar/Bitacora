@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* iPhone/iPad en Safari con enlace de alta (#t=…): la instalación se hace desde alta.html (sin manifest, conserva el token) */
+try { var _ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (_ios && navigator.standalone !== true && /(?:^#|&)t=[A-Za-z0-9_-]{20,}/.test(location.hash)) location.replace('alta.html' + location.hash);
+} catch (e) {}</script>
 <title>Bitácora Ambulancia HF</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0F69C4">
@@ -11,8 +15,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bitácora">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="app.css?v=2026.11.29-77a72c">
+<link rel="stylesheet" href="app.css?v=2026.11.29-f2d868">
 </head><body><div id="root"><p style="font:18px system-ui;padding:24px">Cargando bitácora…</p></div>
 <noscript><p style="font:18px system-ui;padding:24px">La bitácora necesita JavaScript activado.</p></noscript>
-<script src="app.js?v=2026.11.29-77a72c"></script>
+<script src="app.js?v=2026.11.29-f2d868"></script>
 </body></html>
