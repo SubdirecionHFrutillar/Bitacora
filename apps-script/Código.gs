@@ -208,7 +208,7 @@ const ADMIN_TOKEN_A_REVOCAR = '';
 function ADMIN_crearToken() {
   soloEditor_();
   const token = crearTokenTablet_(ADMIN_NOMBRE_TABLET);
-  const enlace = APP_URL + '#t=' + token;
+  const enlace = APP_URL + 'alta.html#t=' + token;
   console.log('Token para "' + ADMIN_NOMBRE_TABLET + '" (se muestra UNA sola vez):\n' + token +
     '\n\nEnlace de alta (ábralo en la tablet):\n' + enlace +
     '\n\nCódigo QR para escanear con la tablet (se genera en su navegador, el token no sale a internet):\n' +

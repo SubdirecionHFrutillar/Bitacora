@@ -128,12 +128,17 @@ python3 scripts/build.py --publicar ../Bitacora   # copia dist/bitacora/ a <repo
 
 ## iPhone / iPad
 
-- La app agregada a la pantalla de inicio de iOS tiene un almacenamiento APARTE del de Safari: no ve el token guardado
-  en Safari. Por eso en Safari de iOS el enlace de alta conserva `#t=…` en la dirección (no se borra), se quita el
-  `<link rel="manifest">` para que "Agregar a pantalla de inicio" guarde la dirección actual con el token, y las metas
-  `apple-mobile-web-app-*` de `index.html` la abren a pantalla completa. Se muestra un aviso de cómo instalar.
+- La app agregada a la pantalla de inicio de iOS tiene un almacenamiento APARTE del de Safari: no ve un token guardado
+  en Safari. Solución: el enlace de alta es `…/bitacora/alta.html#t=TOKEN` (`ADMIN_crearToken` y `qr.html` lo generan así).
+  - `alta.html` NO tiene `<link rel="manifest">`, así "Agregar a pantalla de inicio" guarda su dirección CON el token;
+    metas `apple-mobile-web-app-*` para pantalla completa.
+  - En Safari de iOS solo muestra cómo instalar (y avisa si se abrió dentro de WhatsApp u otra app: hay que abrirlo en Safari).
+  - Abierta desde el ícono (standalone) o en Android/PC: guarda el token y entra a `./`.
+  - `index.html` con `#t=` en Safari de iOS redirige a `alta.html` antes de leer el manifest (enlaces antiguos).
+  - El service worker NO reemplaza `alta.html` por `index.html` (red primero, caché de respaldo).
+- Un iPhone que ya tenía la versión anterior en Safari puede seguir viendo la página vieja hasta tocar «Actualizar»
+  (o borrar los datos del sitio en Ajustes → Safari).
 - La pantalla del token acepta el token solo o el enlace completo de alta (`tokenDeTexto`).
-- Android/Chrome no cambia: el token se borra de la barra al leerlo (la app instalada comparte almacenamiento con Chrome).
 
 ## Convenciones
 

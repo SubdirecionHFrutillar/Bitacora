@@ -110,11 +110,12 @@ def main():
     }
     (DIST / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     shutil.copy(SRC / 'pwa' / 'qr.html', DIST / 'qr.html')
+    shutil.copy(SRC / 'pwa' / 'alta.html', DIST / 'alta.html')
     (DIST / 'index.html').write_text((SRC / 'pwa' / 'index.html').read_text(encoding='utf-8').replace('%VERSION%', version), encoding='utf-8')
 
     # 4) Service worker: lista exacta de lo que se guarda para abrir sin señal
     v = '?v=' + version
-    archivos = ['./', './index.html', './manifest.json', './app.js' + v, './app.css' + v] + \
+    archivos = ['./', './index.html', './alta.html', './manifest.json', './app.js' + v, './app.css' + v] + \
                ['./fonts/' + p.name for p in FUENTES] + \
                ['./icons/' + p.name for p in sorted((SRC / 'icons').iterdir())]
     sw = (SRC / 'pwa' / 'sw.js').read_text(encoding='utf-8').replace('%VERSION%', version).replace('%ARCHIVOS%', json.dumps(archivos, indent=2))

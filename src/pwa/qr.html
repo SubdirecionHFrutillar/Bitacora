@@ -24,7 +24,7 @@ code{word-break:break-all;background:#fff;border:1px solid #9DB4D2;border-radius
   var m = /(?:^#|&)t=([A-Za-z0-9_-]{20,128})/.exec(location.hash || '');
   if (!m) return;
   history.replaceState(null, '', location.pathname);
-  var enlace = new URL('./', location.href).href + '#t=' + m[1];
+  var enlace = new URL('./alta.html', location.href).href + '#t=' + m[1];
   var qr = qrcode(0, 'M'); qr.addData(enlace); qr.make();
   document.getElementById('contenido').innerHTML =
     '<p>Con la tablet: abra la <b>cámara</b>, apunte a este código y toque el enlace. La bitácora queda configurada.</p>' +

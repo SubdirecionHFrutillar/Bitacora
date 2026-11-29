@@ -26,6 +26,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;   // API y otros sitios: red directa
+  if (req.mode === 'navigate' && url.pathname.endsWith('/alta.html')) {
+    e.respondWith(fetch(req).catch(() => caches.match('./alta.html', { ignoreSearch: true })));
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(caches.match('./index.html', { ignoreSearch: true }).then((r) => r || fetch(req)));
     return;
