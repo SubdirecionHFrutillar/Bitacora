@@ -30,16 +30,39 @@ ol{padding-left:22px}li{margin:10px 0}b{color:#0B3F75}
   var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var instalada = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   function guardar() { try { if (token) localStorage.setItem(CLAVE, token); return true; } catch (e) { return false; } }
-  function abrirApp() { location.replace('./'); }
-
-  if (!token) { abrirApp(); return; }   // sin token en el enlace: si esta app ya tiene uno, entra; si no, la app lo pedirá
-  if (!ios || instalada) {   // Android/PC (almacenamiento compartido) o la app ya instalada en iPhone: guardar y entrar
-    guardar(); abrirApp(); return;
-  }
-  // iPhone/iPad en Safari: se guarda el token en Safari (por si el ícono abre dentro de Safari) y se abre la app con el
-  // token en la dirección, para que "Agregar a pantalla de inicio" lo conserve (index.html no tiene manifest en iOS).
+  var destino = !token ? './' : (ios && !instalada ? './#t=' + token : './');
   guardar();
-  location.replace('./#t=' + token);
+
+  // Corta bucles: una versión ANTERIOR guardada en el teléfono (service worker) puede devolver aquí una y otra vez.
+  var n = 0;
+  try { n = Number(sessionStorage.getItem('hf-alta-n') || 0); sessionStorage.setItem('hf-alta-n', String(n + 1)); } catch (e) {}
+  if (n >= 2) {
+    try { sessionStorage.removeItem('hf-alta-n'); } catch (e) {}
+    document.getElementById('m').innerHTML =
+      '<h1 style="font-size:24px">Hay una versión antigua guardada en este teléfono</h1>' +
+      '<p>Para limpiarla: <b>Ajustes → Safari → Avanzado → Datos de sitios web</b>, busque <b>subdirecionhfrutillar</b> y bórrelo. ' +
+      'Luego abra de nuevo el enlace que le enviaron.</p>' +
+      '<p><a href="' + destino + '" style="display:block;text-align:center;padding:16px;background:#0F69C4;color:#fff;border-radius:8px;font-weight:700;text-decoration:none">Intentar abrir la bitácora</a></p>';
+    return;
+  }
+
+  // Antes de entrar, activa la versión nueva si quedó esperando (si no, la versión vieja seguiría respondiendo).
+  var listo = false;
+  function ir() { if (listo) return; listo = true; location.replace(destino); }
+  setTimeout(ir, 4000);
+  try {
+    if (!('serviceWorker' in navigator)) { ir(); return; }
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) return ir();
+      return reg.update().catch(function () {}).then(function () {
+        var w = reg.waiting || reg.installing;
+        if (!w) return ir();
+        navigator.serviceWorker.addEventListener('controllerchange', ir);
+        if (w.state === 'installed') w.postMessage('SKIP_WAITING');
+        else w.addEventListener('statechange', function () { if (w.state === 'installed') w.postMessage('SKIP_WAITING'); });
+      });
+    }).catch(ir);
+  } catch (e) { ir(); }
 })();
 </script>
 </body></html>
