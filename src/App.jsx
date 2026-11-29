@@ -1272,20 +1272,49 @@ function Anular({ tr, onClose, onSave }) {
 /* ==================================================================
    ARRANQUE: token de la tablet, service worker y almacenamiento persistente
    ================================================================== */
-/* Token llegado por enlace o QR: …/bitacora/#t=TOKEN. Se guarda y se borra de la barra de direcciones. */
+/* iPhone/iPad: la app agregada a la pantalla de inicio tiene un almacenamiento APARTE del de Safari (no ve el token
+   guardado en Safari). Por eso en Safari de iOS el #t=… se deja en la dirección hasta instalarla: "Agregar a pantalla
+   de inicio" guarda la dirección actual, y la app instalada lee el token al abrir por primera vez. */
+const ES_IOS = (() => { try { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
+const EN_PANTALLA_INICIO = (() => { try { return navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } })();
+const IOS_EN_SAFARI = ES_IOS && !EN_PANTALLA_INICIO;
+const RE_TOKEN = /(?:^#|[#&?])t=([A-Za-z0-9_-]{20,128})/;
+
+/* Token llegado por enlace o QR: …/bitacora/#t=TOKEN. Se guarda y se borra de la barra de direcciones
+   (salvo en Safari de iOS, ver arriba). */
 function tokenDesdeEnlace() {
   try {
-    const m = /(?:^#|&)t=([A-Za-z0-9_-]{20,128})/.exec(window.location.hash || '');
+    const m = RE_TOKEN.exec(window.location.hash || '');
     if (!m) return '';
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (IOS_EN_SAFARI) {
+      // Sin manifest, Safari usa la dirección ACTUAL (con el token) para el ícono de inicio; las metas apple-* la abren a pantalla completa.
+      document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove());
+    } else {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     return m[1];
   } catch (e) { return ''; }
+}
+const TOKEN_EN_DIRECCION = (() => { try { return IOS_EN_SAFARI && RE_TOKEN.test(window.location.hash || ''); } catch (e) { return false; } })();
+
+/* Acepta el token solo o el enlace completo de alta (…#t=TOKEN), útil en iPhone */
+const tokenDeTexto = (x) => { const s = String(x || '').replace(/\s+/g, ''); const m = RE_TOKEN.exec(s); return m ? m[1] : s; };
+
+function AvisoInstalarIOS() {
+  return (
+    <div className="mx-auto max-w-3xl px-3 pt-3">
+      <div className="bg-[#E8F1FB] text-[#0B3F75] border-2 border-[#0F69C4] rounded-md p-3 font-bold" role="note">
+        En iPhone/iPad: toque <span className="whitespace-nowrap">Compartir (cuadro con flecha ↑)</span> → «Agregar a pantalla de inicio».
+        La app instalada quedará configurada con el token de este enlace.
+      </div>
+    </div>
+  );
 }
 
 function ConfigurarToken({ aviso, onGuardar }) {
   const t = THEMES.day;
   const [valor, setValor] = useState('');
-  const limpio = valor.replace(/\s+/g, '');
+  const limpio = tokenDeTexto(valor);
   const valido = /^[A-Za-z0-9_-]{20,128}$/.test(limpio);
   return (
     <Th.Provider value={t}>
@@ -1299,10 +1328,12 @@ function ConfigurarToken({ aviso, onGuardar }) {
             <p className="mb-3">Esta tablet aún no tiene su token. Escanee el código QR que le entregó el administrador o pegue aquí el token. Se hace una sola vez.</p>
             <Field label="Token de la tablet">
               <textarea value={valor} onChange={(e) => setValor(e.target.value)} rows={3} autoCapitalize="off" autoCorrect="off" spellCheck={false}
-                className={`${t.input} w-full rounded-md p-3 text-lg font-mono break-all`} placeholder="Pegue el token aquí" aria-label="Token de la tablet" />
+                className={`${t.input} w-full rounded-md p-3 text-lg font-mono break-all`} placeholder="Pegue el token o el enlace completo" aria-label="Token de la tablet" />
             </Field>
             <Btn kind="primary" icon={Check} className="w-full !min-h-[64px] !text-xl" disabled={!valido} onClick={() => onGuardar(limpio)}>Guardar</Btn>
             <p className={`text-sm mt-3 ${t.muted}`}>Sin token la tablet no envía nada a la planilla. Si no lo tiene, pídalo a Subdirección.</p>
+            {ES_IOS && <p className="text-sm mt-3"><b>iPhone/iPad:</b> la app instalada no comparte datos con Safari. Abra el enlace de alta en Safari,
+              y desde esa misma página toque Compartir → «Agregar a pantalla de inicio»; o copie el enlace completo y péguelo aquí.</p>}
             {APP_ANTERIOR_URL && <p className="text-sm mt-3">¿Esta tablet tiene registros sin enviar en la app anterior? <a className="underline font-bold" href={APP_ANTERIOR_URL} target="_blank" rel="noopener">Abrir la app anterior</a> con señal y espere a que diga «Sincronizado» antes de configurar esta.</p>}
             <p className={`text-xs mt-2 ${t.muted}`}>Equipo {dispositivoId()} · versión {VERSION}</p>
           </Card>
@@ -1361,7 +1392,7 @@ function Raiz() {
   if (conServidor && !token) {
     return <>{aviso_}<ConfigurarToken aviso={aviso} onGuardar={(x) => { guardarToken(x); setAviso(''); setToken(x); }} /></>;
   }
-  return <>{aviso_}<App key={token} onCambiarToken={conServidor ? () => { borrarToken(); setAviso(''); setToken(''); } : null} /></>;
+  return <>{aviso_}{TOKEN_EN_DIRECCION && <AvisoInstalarIOS />}<App key={token} onCambiarToken={conServidor ? () => { borrarToken(); setAviso(''); setToken(''); } : null} /></>;
 }
 
 createRoot(document.getElementById('root')).render(<Raiz />);

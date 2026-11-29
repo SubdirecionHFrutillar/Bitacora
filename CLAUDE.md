@@ -126,6 +126,15 @@ python3 scripts/build.py --publicar ../Bitacora   # copia dist/bitacora/ a <repo
   se marca `bitacora_pendiente` y el disparador `actualizarBitacoraPendiente` (cada 5 min, se crea solo o en `setup()`)
   la rehace. Puede ir hasta ~5 min atrasada; la fuente sigue siendo Eventos/Traslados.
 
+## iPhone / iPad
+
+- La app agregada a la pantalla de inicio de iOS tiene un almacenamiento APARTE del de Safari: no ve el token guardado
+  en Safari. Por eso en Safari de iOS el enlace de alta conserva `#t=…` en la dirección (no se borra), se quita el
+  `<link rel="manifest">` para que "Agregar a pantalla de inicio" guarde la dirección actual con el token, y las metas
+  `apple-mobile-web-app-*` de `index.html` la abren a pantalla completa. Se muestra un aviso de cómo instalar.
+- La pantalla del token acepta el token solo o el enlace completo de alta (`tokenDeTexto`).
+- Android/Chrome no cambia: el token se borra de la barra al leerlo (la app instalada comparte almacenamiento con Chrome).
+
 ## Convenciones
 
 - Español en código, comentarios y textos. Botones grandes (≥ 52 px), modo día/noche, sin nombres de pacientes.
