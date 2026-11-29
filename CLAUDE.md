@@ -128,16 +128,15 @@ python3 scripts/build.py --publicar ../Bitacora   # copia dist/bitacora/ a <repo
 
 ## iPhone / iPad
 
-- La app agregada a la pantalla de inicio de iOS tiene un almacenamiento APARTE del de Safari: no ve un token guardado
-  en Safari. Solución: el enlace de alta es `…/bitacora/alta.html#t=TOKEN` (`ADMIN_crearToken` y `qr.html` lo generan así).
-  - `alta.html` NO tiene `<link rel="manifest">`, así "Agregar a pantalla de inicio" guarda su dirección CON el token;
-    metas `apple-mobile-web-app-*` para pantalla completa.
-  - En Safari de iOS solo muestra cómo instalar (y avisa si se abrió dentro de WhatsApp u otra app: hay que abrirlo en Safari).
-  - Abierta desde el ícono (standalone) o en Android/PC: guarda el token y entra a `./`.
-  - `index.html` con `#t=` en Safari de iOS redirige a `alta.html` antes de leer el manifest (enlaces antiguos).
-  - El service worker NO reemplaza `alta.html` por `index.html` (red primero, caché de respaldo).
-- Un iPhone que ya tenía la versión anterior en Safari puede seguir viendo la página vieja hasta tocar «Actualizar»
-  (o borrar los datos del sitio en Ajustes → Safari).
+- La app agregada a la pantalla de inicio de iOS tiene un almacenamiento APARTE del de Safari. Para que el ícono quede
+  con el token, en iOS la dirección guardada debe llevar `#t=TOKEN` y la página NO debe tener manifest:
+  - `index.html` agrega `<link rel="manifest">` por script SOLO fuera de iOS (Android/PC siguen siendo instalables).
+  - En Safari de iOS, `App.jsx` deja el `#t=…` en la dirección y muestra un aviso arriba de cómo agregar a inicio.
+  - El enlace de alta es `…/bitacora/alta.html#t=TOKEN` (lo generan `ADMIN_crearToken` y `qr.html`). `alta.html` guarda
+    el token (también en Safari, por si el ícono abre dentro de Safari como marcador) y abre `./` (en iOS-Safari, `./#t=…`).
+    Sin pantalla de instrucciones.
+  - El service worker no reemplaza `alta.html` por `index.html`.
+- Un iPhone con la versión anterior en caché: tocar «Actualizar» o borrar los datos del sitio (Ajustes → Safari).
 - La pantalla del token acepta el token solo o el enlace completo de alta (`tokenDeTexto`).
 
 ## Convenciones

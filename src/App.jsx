@@ -1286,12 +1286,8 @@ function tokenDesdeEnlace() {
   try {
     const m = RE_TOKEN.exec(window.location.hash || '');
     if (!m) return '';
-    if (IOS_EN_SAFARI) {
-      // Sin manifest, Safari usa la dirección ACTUAL (con el token) para el ícono de inicio; las metas apple-* la abren a pantalla completa.
-      document.querySelectorAll('link[rel="manifest"]').forEach((l) => l.remove());
-    } else {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
+    // En Safari de iOS el #t=… se queda en la dirección (index.html no tiene manifest en iOS): así el ícono de inicio lo conserva.
+    if (!IOS_EN_SAFARI) history.replaceState(null, '', window.location.pathname + window.location.search);
     return m[1];
   } catch (e) { return ''; }
 }
@@ -1304,8 +1300,8 @@ function AvisoInstalarIOS() {
   return (
     <div className="mx-auto max-w-3xl px-3 pt-3">
       <div className="bg-[#E8F1FB] text-[#0B3F75] border-2 border-[#0F69C4] rounded-md p-3 font-bold" role="note">
-        En iPhone/iPad: toque <span className="whitespace-nowrap">Compartir (cuadro con flecha ↑)</span> → «Agregar a pantalla de inicio».
-        La app instalada quedará configurada con el token de este enlace.
+        Para instalarla en iPhone/iPad: en Safari toque <span className="whitespace-nowrap">Compartir (↑)</span> → «Agregar a pantalla de inicio».
+        El ícono quedará configurado. (Si está dentro de WhatsApp, primero «Abrir en Safari».)
       </div>
     </div>
   );

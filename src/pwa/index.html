@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script>/* iPhone/iPad en Safari con enlace de alta (#t=…): la instalación se hace desde alta.html (sin manifest, conserva el token) */
-try { var _ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (_ios && navigator.standalone !== true && /(?:^#|&)t=[A-Za-z0-9_-]{20,}/.test(location.hash)) location.replace('alta.html' + location.hash);
-} catch (e) {}</script>
 <title>Bitácora Ambulancia HF</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0F69C4">
-<link rel="manifest" href="manifest.json">
+<script>/* El manifest solo fuera de iPhone/iPad: en iOS, sin manifest, "Agregar a pantalla de inicio" guarda la dirección
+   actual con el token (#t=…), porque la app instalada en iOS no comparte almacenamiento con Safari. */
+try { var _ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!_ios) { var _m = document.createElement('link'); _m.rel = 'manifest'; _m.href = 'manifest.json'; document.head.appendChild(_m); }
+} catch (e) {}</script>
 <link rel="icon" href="icons/ambulancia.svg" type="image/svg+xml">
 <link rel="icon" href="icons/ambulancia-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/ambulancia-180.png">
