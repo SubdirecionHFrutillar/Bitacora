@@ -1364,6 +1364,8 @@ function Raiz() {
     return () => window.removeEventListener('hf-token-invalido', f);
   }, []);
 
+  useEffect(() => { try { sessionStorage.removeItem('hf-alta-n'); } catch (e) { /* */ } }, []);   // la app abrió: no hay bucle con alta.html
+
   useEffect(() => {   // que Android no borre la cola por falta de espacio
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* */ }
   }, []);
