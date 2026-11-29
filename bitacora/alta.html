@@ -31,34 +31,15 @@ ol{padding-left:22px}li{margin:10px 0}b{color:#0B3F75}
   var instalada = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   function guardar() { try { if (token) localStorage.setItem(CLAVE, token); return true; } catch (e) { return false; } }
   function abrirApp() { location.replace('./'); }
-  var main = document.getElementById('m');
 
-  if (!token) {   // sin token en el enlace: si esta app ya tiene uno, entra; si no, la app pedirá pegarlo
-    abrirApp(); return;
-  }
+  if (!token) { abrirApp(); return; }   // sin token en el enlace: si esta app ya tiene uno, entra; si no, la app lo pedirá
   if (!ios || instalada) {   // Android/PC (almacenamiento compartido) o la app ya instalada en iPhone: guardar y entrar
     guardar(); abrirApp(); return;
   }
-  // iPhone/iPad en Safari. Según la versión de iOS, el ícono de inicio abre como app aparte (no comparte datos con Safari:
-  // toma el token de su dirección, caso de arriba) o DENTRO de Safari (como marcador). Para que ambos funcionen, el token
-  // también se guarda en Safari; si ya estaba guardado, se entra directo (se vino desde el ícono o el marcador).
-  var yaEstaba = false;
-  try { yaEstaba = localStorage.getItem(CLAVE) === token; } catch (e) {}
+  // iPhone/iPad en Safari: se guarda el token en Safari (por si el ícono abre dentro de Safari) y se abre la app con el
+  // token en la dirección, para que "Agregar a pantalla de inicio" lo conserve (index.html no tiene manifest en iOS).
   guardar();
-  if (yaEstaba) { abrirApp(); return; }
-  main.innerHTML =
-    '<p style="font-size:14px;opacity:.8;margin:6px 0 0">Servicio de Salud del Reloncaví · Hospital de Frutillar</p>' +
-    '<h1 style="font-size:26px;margin:6px 0 0">Instalar la Bitácora en este iPhone</h1>' +
-    '<div class="card"><ol>' +
-    '<li>Toque <b>Compartir</b> (el cuadro con la flecha ↑, abajo o arriba en Safari).</li>' +
-    '<li>Elija <b>«Agregar a pantalla de inicio»</b> y luego <b>Agregar</b>.</li>' +
-    '<li>Si aparece la opción <b>«Abrir como app web»</b>, déjela activada.</li>' +
-    '<li>Abra el ícono <b>Bitácora</b> que apareció en su pantalla: quedará configurado, sin pedir el token.</li>' +
-    '</ol></div>' +
-    '<p style="margin-top:16px"><a href="./" style="display:block;text-align:center;padding:16px;background:#0F69C4;color:#fff;border-radius:8px;font-weight:700;text-decoration:none">Abrir la bitácora ahora en Safari</a></p>' +
-    (!/Safari/i.test(navigator.userAgent) || /CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|GSA\//i.test(navigator.userAgent)
-      ? '<p class="err">Abra este enlace en <b>Safari</b> (en WhatsApp: ⋯ → «Abrir en Safari»). Desde otras apps no se puede agregar a la pantalla de inicio.</p>' : '') +
-    '<p style="font-size:14px;opacity:.75;margin-top:16px">Este enlace contiene la llave de este equipo: no lo reenvíe.</p>';
+  location.replace('./#t=' + token);
 })();
 </script>
 </body></html>
