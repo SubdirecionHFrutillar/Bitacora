@@ -654,7 +654,8 @@ function getTrasladosDia_(fecha) {
   }).map(function (r) {
     return { id: String(c(r, 'traslado_id')), folio: String(c(r, 'folio') || ''), estado: String(c(r, 'estado') || ''), movil: String(c(r, 'movil') || ''),
       motivo: String(c(r, 'motivo_salida') || ''), destino: String(c(r, 'destino') || ''), salida: iso(c(r, 'salida_hf')), llegada: iso(c(r, 'llegada_hf')),
-      chofer: String(c(r, 'chofer') || ''), registradoPor: String(c(r, 'registrado_por') || ''), anulacion: String(c(r, 'motivo_anulacion') || '') };
+      chofer: String(c(r, 'chofer') || ''), registradoPor: String(c(r, 'registrado_por') || ''), anulacion: String(c(r, 'motivo_anulacion') || ''),
+      kmSalida: c(r, 'km_salida_hf') === '' ? '' : Number(c(r, 'km_salida_hf')), kmLlegada: c(r, 'km_llegada_hf') === '' ? '' : Number(c(r, 'km_llegada_hf')) };
   });
   return { traslados: traslados, anulados: anulados };
 }

@@ -103,6 +103,19 @@ python3 scripts/build.py --publicar ../Bitacora   # copia dist/bitacora/ a <repo
    el enlace). Desde ese momento la app vieja ya no puede enviar nada.
 5. Mientras dure el cambio, el talonario de papel va en cada ambulancia. Volver atrás = usar la URL antigua (paso 1-3).
 
+## Datos del traslado (cambios de nov-2026)
+
+- **Un destino por paciente**: con 2 o 3 pacientes aparece una lista por paciente (todas obligatorias). El traslado guarda
+  `destinos` (lista) y `destino` = la unión sin repetir con `" + "` ("Alta a domicilio + HPM"), que es lo que va a la
+  planilla (misma columna `destino`, sin columnas nuevas). Traslados antiguos solo tienen `destino`. "Otro" o
+  "Policlínico en otra comuna" en cualquiera de ellos pide "Lugar" (va en `obs`).
+  Pendiente: el Panel (proyecto aparte) clasifica `destino` como un solo texto; debe separar por `" + "`.
+- **Resumen de gestión = todos los móviles y tablets**: suma la lista de `getTrasladosDia` (que ahora incluye
+  `kmSalida` y `kmLlegada`) más los traslados de esta tablet (lo local manda: puede tener eventos en cola). Sin señal,
+  solo esta tablet, y lo avisa.
+- Windows: `py -3 scripts/build.py` (build.py usa `esbuild.cmd` / `tailwindcss.cmd` en Windows). `npm test` requiere
+  Playwright (`npm i -D playwright` + `npx playwright install chromium`).
+
 ## Convenciones
 
 - Español en código, comentarios y textos. Botones grandes (≥ 52 px), modo día/noche, sin nombres de pacientes.

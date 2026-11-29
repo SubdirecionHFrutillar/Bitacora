@@ -57,6 +57,13 @@ const num = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v)
 const fmtKm = (v) => (v == null ? '—' : Number(v).toLocaleString('es-CL'));
 const kmTotal = (t) => (num(t.km.salidaHF) != null && num(t.km.llegadaHF) != null ? t.km.llegadaHF - t.km.salidaHF : null);
 const velocidad = (kmA, kmB, tA, tB) => { const m = minEntre(tA, tB); if (num(kmA) == null || num(kmB) == null || !m || m <= 0) return null; return Math.round(((kmB - kmA) / m) * 60); };
+/* Un destino por paciente. `destinos` es la lista; `destino` (lo que va a la planilla) es la unión sin repetir:
+   "HPM + Alta a domicilio". Traslados antiguos solo tienen `destino`. */
+const SEP_DESTINO = ' + ';
+const destinosDe = (x) => (Array.isArray(x.destinos) && x.destinos.length ? x.destinos : (x.destino ? String(x.destino).split(SEP_DESTINO) : []));
+const unirDestinos = (arr) => [...new Set(arr.filter((d) => d && String(d).trim()))].join(SEP_DESTINO);
+const ajustarDestinos = (arr, n) => Array.from({ length: n }, (_, i) => arr[i] || '');
+const PIDE_LUGAR = ['Otro', 'Policlínico en otra comuna'];
 const siguienteEtapa = (t) => ETAPAS.find((e) => !t.t[e.k] || (e.km && num(t.km[e.k]) == null));
 const folioDe = (t) => t.folio || `Pendiente (${t.id.slice(0, 4)})`;
 
@@ -406,7 +413,9 @@ function Traslado({ tr, abierto, setAbierto, cfg, ultimoKm, registrar, setModal 
   const [verTrip, setVerTrip] = useState(false);
   const [mas, setMas] = useState(false);
   const nMas = [tr.solicitadoPor, tr.episodios, tr.obs].filter((v) => v && String(v).trim()).length;
-  const pideObs = tr.destino === 'Otro' || tr.destino === 'Policlínico en otra comuna';
+  const nPac = Math.max(1, Number(tr.nPacientes) || 1);
+  const dest = ajustarDestinos(destinosDe(tr), nPac);
+  const pideObs = dest.some((d) => PIDE_LUGAR.includes(d));
   const sig = siguienteEtapa(tr);
   const cerrado = tr.estado !== 'en_curso';
   const vIda = velocidad(tr.km.salidaHF, tr.km.llegadaDest, tr.t.salidaHF, tr.t.llegadaDest);
@@ -414,7 +423,7 @@ function Traslado({ tr, abierto, setAbierto, cfg, ultimoKm, registrar, setModal 
   const enRuta = minEntre(tr.t.salidaHF, tr.t.llegadaHF);
   const personas = (rol) => cfg.personal.filter((p) => p.rol === rol).map((p) => p.nombre);
   const faltan = [];
-  if (!tr.motivo) faltan.push('motivo'); if (!tr.destino) faltan.push('destino'); if (!tr.conductor) faltan.push('conductor');
+  if (!tr.motivo) faltan.push('motivo'); dest.forEach((d, i) => { if (!d) faltan.push(nPac > 1 ? `destino paciente ${i + 1}` : 'destino'); }); if (!tr.conductor) faltan.push('conductor');
   if (!tr.tens) faltan.push('TENS');
   if (tr.avanzado && !(tr.apoyo || []).length) faltan.push('profesional del traslado avanzado');
   if (pideObs && !(tr.obs || '').trim()) faltan.push('lugar de destino');
@@ -422,6 +431,17 @@ function Traslado({ tr, abierto, setAbierto, cfg, ultimoKm, registrar, setModal 
   const setDato = (campo, valor) => {
     if (cerrado) { setModal({ tipo: 'dato-cerrado' }); return; }
     registrar(tr.id, 'DATO', campo, tr[campo], valor, '', (x) => ({ ...x, [campo]: valor }));
+  };
+  /* El evento guarda en `destino` la unión (igual que la planilla) y la lista completa en el snapshot */
+  const setDestino = (i, v) => {
+    if (cerrado) { setModal({ tipo: 'dato-cerrado' }); return; }
+    const lista = dest.map((d, j) => (j === i ? v : d));
+    registrar(tr.id, 'DATO', 'destino', tr.destino, unirDestinos(lista), '', (x) => ({ ...x, destinos: lista, destino: unirDestinos(lista) }));
+  };
+  const setPacientes = (n) => {
+    if (cerrado) { setModal({ tipo: 'dato-cerrado' }); return; }
+    const lista = ajustarDestinos(dest, n);
+    registrar(tr.id, 'DATO', 'nPacientes', tr.nPacientes, n, '', (x) => ({ ...x, nPacientes: n, destinos: lista, destino: unirDestinos(lista) }));
   };
 
   const marcar = (e) => {
@@ -539,7 +559,13 @@ function Traslado({ tr, abierto, setAbierto, cfg, ultimoKm, registrar, setModal 
       <Field label="Motivo de salida · obligatorio">
         <Seg options={MOTIVOS.map((m) => ({ k: m.k, l: `${m.n} · ${m.k}` }))} value={tr.motivo} onChange={(v) => setDato('motivo', v)} disabled={cerrado} />
       </Field>
-      <Field label="Destino · obligatorio"><Select value={tr.destino} onChange={(v) => setDato('destino', v)} options={cfg.destinos} disabled={cerrado} /></Field>
+      <Field label="N° pacientes">
+        <Seg compact options={['1', '2', '3']} value={String(nPac)} onChange={(v) => setPacientes(Number(v))} disabled={cerrado} />
+      </Field>
+      {dest.map((d, i) => (
+        <Field key={i} label={nPac > 1 ? `Destino paciente ${i + 1} · obligatorio` : 'Destino · obligatorio'}>
+          <Select value={d} onChange={(v) => setDestino(i, v)} options={cfg.destinos} disabled={cerrado} /></Field>
+      ))}
       {/* Tripulación: viene del turno; se cambia aquí solo si este traslado salió con otra dupla */}
       <div className={`${t.soft} rounded-md p-3 mb-3`}>
         <div className="flex items-center justify-between gap-2">
@@ -564,9 +590,6 @@ function Traslado({ tr, abierto, setAbierto, cfg, ultimoKm, registrar, setModal 
           </div>
         )}
       </div>
-      <Field label="N° pacientes">
-        <Seg compact options={['1', '2', '3']} value={String(tr.nPacientes)} onChange={(v) => setDato('nPacientes', Number(v))} disabled={cerrado} />
-      </Field>
       {pideObs && (
         <Field label="Lugar · obligatorio para este destino">
           <TextoDato value={tr.obs} disabled={cerrado} onCommit={(v) => setDato('obs', v)} placeholder="Ej: Policlínico de Llanquihue" /></Field>
@@ -749,9 +772,11 @@ function Moviles({ cfg, todos, online }) {
   );
 }
 
-function TodosDelDia({ fecha, todos, registrar, usuario, dispositivo, online, toast, aplicarAnulados, turno }) {
+function TodosDelDia({ fecha, todos, registrar, usuario, dispositivo, online, toast, aplicarAnulados, turno, onLista }) {
   const t = useT();
   const [lista, setLista] = useState(null);
+  const [desdeServidor, setDesdeServidor] = useState(false);
+  useEffect(() => { if (onLista) onLista(lista, desdeServidor); }, [lista, desdeServidor]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [anulando, setAnulando] = useState(null);
@@ -760,12 +785,13 @@ function TodosDelDia({ fecha, todos, registrar, usuario, dispositivo, online, to
     salida: x.t.salidaHF || '', llegada: x.t.llegadaHF || '', chofer: x.conductor, registradoPor: x.registradoPor, anulacion: x.anulacion }));
   const cargar = async () => {
     setError('');
+    setDesdeServidor(false);
     if (!hayServidor()) { setLista(locales(fecha)); return; }
     if (!online) { setError('Sin señal: se muestran solo los traslados de esta tablet.'); setLista(locales(fecha)); return; }
     setCargando(true);
     try {
       const r = await gas('getTrasladosDia', fecha);
-      setLista(r.traslados || []);
+      setLista(r.traslados || []); setDesdeServidor(true);
       aplicarAnulados(r.anulados || {});
     } catch (e) { setError('No se pudo leer la planilla. Se muestran solo los de esta tablet.'); setLista(locales(fecha)); }
     setCargando(false);
@@ -823,10 +849,26 @@ function TodosDelDia({ fecha, todos, registrar, usuario, dispositivo, online, to
 function Resumen({ st, toast, setModal, todos, registrar, dispositivo, online, aplicarAnulados, turno, pendientes, onCambiarToken }) {
   const t = useT();
   const [fecha, setFecha] = useState(fechaLocal());
-  const r = useMemo(() => calcularDia(st.traslados, fecha), [st.traslados, fecha]);
+  const [dia, setDia] = useState({ lista: null, servidor: false });
+  /* Todos los móviles y tablets: lo que informa la planilla + lo de esta tablet (lo local manda: puede tener
+     eventos aún en cola). Sin señal, solo esta tablet. */
+  const todosDia = useMemo(() => {
+    const m = new Map();
+    (dia.lista || []).forEach((x) => m.set(x.id, {
+      id: x.id, folio: x.folio, estado: x.estado, movil: x.movil, motivo: x.motivo, destino: x.destino, conductor: x.chofer,
+      t: { salidaHF: x.salida || '', llegadaHF: x.llegada || '' }, km: { salidaHF: num(x.kmSalida), llegadaHF: num(x.kmLlegada) },
+    }));
+    todos.forEach((x) => m.set(x.id, x));
+    return [...m.values()];
+  }, [dia.lista, todos]);
+  const r = useMemo(() => calcularDia(todosDia, fecha), [todosDia, fecha]);
+  const porMovil = useMemo(() => {
+    const o = {}; r.delDia.forEach((x) => { o[x.movil || '—'] = (o[x.movil || '—'] || 0) + 1; }); return o;
+  }, [r]);
   const maxMin = Math.max(1, ...Object.values(r.porConductor).map((c) => c.min));
   const texto = [
-    `🚑 *Traslados ${st.movil} – ${HOSPITAL}*`, `📅 ${fmtFecha(fecha)}`,
+    `🚑 *Traslados ${HOSPITAL}*`, `📅 ${fmtFecha(fecha)}`,
+    `🚐 ${Object.entries(porMovil).map(([mv, n]) => `${mv}: ${n}`).join(' · ') || 'Sin salidas'}`,
     `📋 Salidas: ${r.delDia.length} (Urgencia ${r.porMotivo['Urgencia']} · Programado ${r.porMotivo['Programado']} · Rescate ${r.porMotivo['Rescate comunal']})`,
     `🛣️ Km: ${fmtKm(r.km)} · ⏱️ Móvil fuera de HF: ${fmtMin(r.fuera)}`,
     ...Object.entries(r.porConductor).map(([n, c]) => `👤 ${n}: ${c.salidas} sal. · ${fmtKm(c.km)} km · ${fmtMin(c.min)} en ruta · racha máx ${fmtMin(c.racha)}`),
@@ -837,6 +879,9 @@ function Resumen({ st, toast, setModal, todos, registrar, dispositivo, online, a
   return (
     <>
       <Card title="Resumen de gestión" icon={FileText} right={<Input type="date" className="!w-auto !min-h-[48px] !text-base" value={fecha} onChange={(e) => setFecha(e.target.value)} />}>
+        <p className={`text-sm mb-2 ${dia.servidor ? t.muted : `${t.warn} font-bold`}`}>
+          {dia.servidor ? 'Todos los móviles y tablets' : 'Sin conexión con la planilla: solo los traslados de esta tablet'}
+          {Object.keys(porMovil).length > 0 && ` · ${Object.entries(porMovil).map(([mv, n]) => `${mv}: ${n}`).join(' · ')}`}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {[['Salidas', r.delDia.length], ['Km', fmtKm(r.km)], ['Móvil fuera de HF', fmtMin(r.fuera)]].map(([l, v]) => (
             <div key={l} className={`${t.soft} rounded-md p-3`}><div className={`text-xs font-bold ${t.muted}`}>{l}</div><div className="text-2xl font-black tabular-nums">{v}</div></div>
@@ -865,7 +910,8 @@ function Resumen({ st, toast, setModal, todos, registrar, dispositivo, online, a
         <p className={`text-xs ${t.muted}`}>Conducción continua: traslados separados por menos de 30 min se suman como un solo bloque.</p>
       </Card>
 
-      <TodosDelDia fecha={fecha} todos={todos} registrar={registrar} usuario={st.usuario} dispositivo={dispositivo} online={online} toast={toast} aplicarAnulados={aplicarAnulados} turno={turno} />
+      <TodosDelDia fecha={fecha} todos={todos} registrar={registrar} usuario={st.usuario} dispositivo={dispositivo} online={online} toast={toast} aplicarAnulados={aplicarAnulados} turno={turno}
+        onLista={(lista, servidor) => setDia({ lista, servidor })} />
 
       <Card title="Exportar" icon={Download}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

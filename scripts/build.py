@@ -12,6 +12,7 @@ El token de cada tablet NUNCA va aquí ni en el repositorio.
 """
 import hashlib
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -38,6 +39,8 @@ def falla(msg):
 
 def binario(nombre):
     b = NM / '.bin' / nombre
+    if os.name == 'nt' and (NM / '.bin' / (nombre + '.cmd')).exists():
+        b = NM / '.bin' / (nombre + '.cmd')  # Windows: el binario sin extensión es un script de shell
     if not b.exists():
         falla(f'falta {nombre}. Ejecute primero: npm install')
     return str(b)
