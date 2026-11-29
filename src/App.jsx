@@ -1,7 +1,6 @@
-const { useState, useEffect, useRef, useMemo, createContext, useContext } = React;
-const __L = window.LucideReact || {};
-const __stub = () => null;
-const { Ambulance = __stub, Sun = __stub, Moon = __stub, Plus = __stub, Check = __stub, X = __stub, AlertTriangle = __stub, Clock = __stub, Copy = __stub, Download = __stub, Users = __stub, RefreshCw = __stub, CloudOff = __stub, Cloud = __stub, Pencil = __stub, Ban = __stub, ChevronDown = __stub, ChevronUp = __stub, FileText = __stub, Route = __stub, Gauge = __stub, KeyRound = __stub } = __L;
+import React, { useState, useEffect, useRef, useMemo, createContext, useContext } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Ambulance, Sun, Moon, Plus, Check, X, AlertTriangle, Clock, Copy, Download, Users, RefreshCw, CloudOff, Cloud, Pencil, Ban, ChevronDown, ChevronUp, FileText, Route, Gauge, KeyRound } from 'lucide-react';
 
 /* ==================================================================
    PILOTO · BITÁCORA DIGITAL DE TRASLADOS — HOSPITAL DE FRUTILLAR
@@ -1365,4 +1364,4 @@ function Raiz() {
   return <>{aviso_}<App key={token} onCambiarToken={conServidor ? () => { borrarToken(); setAviso(''); setToken(''); } : null} /></>;
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<Raiz />);
+createRoot(document.getElementById('root')).render(<Raiz />);

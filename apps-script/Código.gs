@@ -312,6 +312,7 @@ function setup() {
   // Panel para Looker Studio: se recalcula cada hora
   const existePanel = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'actualizarPanel'; });
   if (!existePanel) ScriptApp.newTrigger('actualizarPanel').timeBased().everyHours(1).create();
+  asegurarDisparadorBitacora_();
   if (!PropertiesService.getScriptProperties().getProperty('folio_seq')) PropertiesService.getScriptProperties().setProperty('folio_seq', '0');
   actualizarPanel();
   return 'Listo';
@@ -517,7 +518,7 @@ function syncEventos_(lote, origen) {
       shE.getRange(desde, 1, nuevasFilasE.length, nuevasFilasE[0].length).setValues(nuevasFilasE);
       formatearHoras_(shE, 'Eventos', desde, nuevasFilasE.length);
     }
-    if (nuevasFilasE.length) { try { actualizarBitacora(); } catch (err) { console.error('Bitácora: ' + err); } }
+    if (nuevasFilasE.length) marcarBitacoraPendiente_();
     const anulados = {};
     (lote || []).forEach(function (e) { if (e && anuladoDe[e.trasladoId]) anulados[e.trasladoId] = anuladoDe[e.trasladoId]; });
     return { ok: ok, folios: folios, anulados: anulados, rechazados: rechazados, serverTime: ahora.toISOString() };
@@ -555,6 +556,38 @@ function formatoBitacora_(sh) {
   sh.setRowHeights(2, 2, 30);
   [80, 70, 55, 70, 55, 70, 100, 320, 70, 55, 70, 140, 140, 150, 170].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
   sh.setFrozenRows(3);
+}
+
+/* ------------------------------------------------------------------
+ * La hoja "Bitácora" (espejo con formato de talonario) ya NO se rehace dentro de cada envío: eso tomaba
+ * segundos, crecía con los datos y retenía el bloqueo mientras otra tablet esperaba. Ahora el envío solo
+ * deja una marca y un disparador cada 5 minutos la rehace si hay cambios. La fuente de verdad sigue
+ * siendo Eventos/Traslados; la Bitácora puede ir hasta ~5 min atrasada.
+ * ------------------------------------------------------------------ */
+function marcarBitacoraPendiente_() {
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('bitacora_pendiente', '1');
+  if (props.getProperty('disparador_bitacora') === '1') return;
+  try { asegurarDisparadorBitacora_(); }
+  catch (err) { console.error('Disparador Bitácora: ' + err); try { actualizarBitacora(); } catch (e2) { console.error('Bitácora: ' + e2); } }
+}
+
+function asegurarDisparadorBitacora_() {
+  const existe = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'actualizarBitacoraPendiente'; });
+  if (!existe) ScriptApp.newTrigger('actualizarBitacoraPendiente').timeBased().everyMinutes(5).create();
+  PropertiesService.getScriptProperties().setProperty('disparador_bitacora', '1');
+}
+
+/* Disparador (cada 5 min): rehace la Bitácora solo si hubo envíos o anulaciones desde la última vez */
+function actualizarBitacoraPendiente() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('bitacora_pendiente') !== '1') return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;            // hay un envío en curso: se hace en la próxima vuelta
+  try { props.deleteProperty('bitacora_pendiente'); }
+  finally { lock.releaseLock(); }             // la marca se borra ANTES de rehacer: un envío durante la reconstrucción la vuelve a poner
+  try { actualizarBitacora(); }
+  catch (err) { props.setProperty('bitacora_pendiente', '1'); console.error('Bitácora: ' + err); }
 }
 
 function actualizarBitacora() {
@@ -694,7 +727,7 @@ function anularTraslado_(p, origen) {
     shT.getRange(fila, h.indexOf('motivo_anulacion') + 1).setValue(motivo);
     shT.getRange(fila, h.indexOf('actualizado_servidor') + 1).setValue(ahora);
     formatearHoras_(shT, 'Traslados', fila, 1);
-    try { actualizarBitacora(); } catch (err) { console.error('Bitácora: ' + err); }
+    marcarBitacoraPendiente_();
     return { ok: true };
   } finally {
     lock.releaseLock();

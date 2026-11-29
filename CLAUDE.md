@@ -116,6 +116,16 @@ python3 scripts/build.py --publicar ../Bitacora   # copia dist/bitacora/ a <repo
 - Windows: `py -3 scripts/build.py` (build.py usa `esbuild.cmd` / `tailwindcss.cmd` en Windows). `npm test` requiere
   Playwright (`npm i -D playwright` + `npx playwright install chromium`).
 
+## Rendimiento (nov-2026)
+
+- `app.js` es UN solo archivo: esbuild empaqueta React, ReactDOM y solo los íconos de lucide que `App.jsx` importa
+  (antes: la librería completa de íconos, 504 KB). Agregar un ícono = añadirlo al `import { … } from 'lucide-react'`.
+- gobCL va en `src/pwa/fonts/*.woff2` (solo caracteres del español, ~13 KB c/u) referenciada desde `src/pwa/gobcl.css`.
+  Sin Roboto local (respaldo del sistema). Total publicado ≈ 380 KB (antes ≈ 1,1 MB).
+- La hoja "Bitácora" ya no se rehace dentro de `syncEventos_`/`anularTraslado_` (retenía el bloqueo varios segundos):
+  se marca `bitacora_pendiente` y el disparador `actualizarBitacoraPendiente` (cada 5 min, se crea solo o en `setup()`)
+  la rehace. Puede ir hasta ~5 min atrasada; la fuente sigue siendo Eventos/Traslados.
+
 ## Convenciones
 
 - Español en código, comentarios y textos. Botones grandes (≥ 52 px), modo día/noche, sin nombres de pacientes.

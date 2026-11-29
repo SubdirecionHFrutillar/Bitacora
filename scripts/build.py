@@ -25,12 +25,8 @@ NM = RAIZ / 'node_modules'
 DIST = RAIZ / 'dist' / 'bitacora'
 
 VENDOR = {
-    'vendor/react.production.min.js': NM / 'react/umd/react.production.min.js',
-    'vendor/react-dom.production.min.js': NM / 'react-dom/umd/react-dom.production.min.js',
-    'vendor/lucide-react.min.js': NM / 'lucide-react/dist/umd/lucide-react.min.js',
     'vendor/qrcode.js': NM / 'qrcode-generator/qrcode.js',
 }
-PESOS_ROBOTO = [400, 500, 700, 900]
 
 
 def falla(msg):
@@ -74,27 +70,26 @@ def main():
     (DIST / 'fonts').mkdir()
     (DIST / 'icons').mkdir()
 
-    # 1) JSX -> JS (sin Babel en la tablet). React, ReactDOM y lucide quedan como scripts aparte (globales).
+    # 1) JSX -> JS en un solo archivo (sin Babel en la tablet): React, ReactDOM y solo los íconos de lucide que se usan.
     tmp = RAIZ / 'dist' / 'App.build.jsx'
     tmp.write_text(app.replace('%API_URL%', api_url).replace('%VERSION%', version), encoding='utf-8')
-    subprocess.run([binario('esbuild'), str(tmp), '--loader:.jsx=jsx', '--jsx=transform', '--target=es2018,chrome70,safari12',
+    subprocess.run([binario('esbuild'), str(tmp), '--bundle', '--define:process.env.NODE_ENV="production"',
+                    '--loader:.jsx=jsx', '--jsx=transform', '--target=es2018,chrome70,safari12',
                     '--minify', '--charset=utf8', '--log-level=warning', '--outfile=' + str(DIST / 'app.js')], check=True)
     tmp.unlink()
 
-    # 2) Tailwind estático (solo las clases que usa App.jsx) + fuentes gobCL (embebida) y Roboto (local)
-    roboto = ''.join(
-        "@font-face{font-family:'Roboto';font-style:normal;font-weight:%d;font-display:swap;src:url(fonts/roboto-%d.woff2) format('woff2')}" % (w, w)
-        for w in PESOS_ROBOTO)
+    # 2) Tailwind estático (solo las clases que usa App.jsx) + fuentes gobCL en WOFF2 (src/pwa/fonts, solo caracteres del español)
     entrada = RAIZ / 'dist' / 'entrada.css'
-    entrada.write_text('@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' + roboto + '\n' +
+    entrada.write_text('@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' +
                        (SRC / 'pwa' / 'gobcl.css').read_text(encoding='utf-8'), encoding='utf-8')
     r = subprocess.run([binario('tailwindcss'), '-c', str(RAIZ / 'tailwind.config.js'), '-i', str(entrada),
                         '-o', str(DIST / 'app.css'), '--minify'], cwd=RAIZ, capture_output=True, text=True)
     if r.returncode != 0:
         falla('Tailwind: ' + r.stderr)
     entrada.unlink()
-    for w in PESOS_ROBOTO:
-        shutil.copy(NM / f'@fontsource/roboto/files/roboto-latin-{w}-normal.woff2', DIST / 'fonts' / f'roboto-{w}.woff2')
+    FUENTES = sorted((SRC / 'pwa' / 'fonts').glob('*.woff2'))
+    for p in FUENTES:
+        shutil.copy(p, DIST / 'fonts' / p.name)
 
     # 3) Librerías, íconos, manifest, página de alta (QR)
     for destino, origen in VENDOR.items():
@@ -119,9 +114,8 @@ def main():
 
     # 4) Service worker: lista exacta de lo que se guarda para abrir sin señal
     v = '?v=' + version
-    archivos = ['./', './index.html', './manifest.json', './app.js' + v, './app.css' + v,
-                './vendor/react.production.min.js' + v, './vendor/react-dom.production.min.js' + v, './vendor/lucide-react.min.js' + v] + \
-               [f'./fonts/roboto-{w}.woff2' for w in PESOS_ROBOTO] + \
+    archivos = ['./', './index.html', './manifest.json', './app.js' + v, './app.css' + v] + \
+               ['./fonts/' + p.name for p in FUENTES] + \
                ['./icons/' + p.name for p in sorted((SRC / 'icons').iterdir())]
     sw = (SRC / 'pwa' / 'sw.js').read_text(encoding='utf-8').replace('%VERSION%', version).replace('%ARCHIVOS%', json.dumps(archivos, indent=2))
     (DIST / 'sw.js').write_text(sw, encoding='utf-8')
